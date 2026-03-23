@@ -1,0 +1,10 @@
+---
+alwaysApply: true
+description: Quy tắc chung cho API Express + TypeScript, kiến trúc phân lớp và nhất quán với blog-ui.
+globs: **/*.{ts,js}
+---
+- Tư duy giống frontend: rõ ranh giới trách nhiệm — route mỏng, logic nghiệp vụ trong service, truy cập DB qua Prisma trong repository hoặc service (một pattern, dùng xuyên suốt).
+- REST có ý: danh từ số cho resource, động từ qua HTTP method; mã trạng thái đúng (201 tạo, 204 xóa không body, 409 xung đột).
+- `req`/`res` không lọt sâu vào service — truyền DTO đã validate.
+- Cấu hình qua biến môi trường (`process.env` + schema validate lúc boot); không hardcode chuỗi kết nối.
+- Phiên bản stack: Express 4.x+, Node LTS, TypeScript mới ổn định; API phục vụ blog-ui — giữ contract JSON rõ ràng, versioning path nếu phá vỡ tương thích (`/v1/...`).

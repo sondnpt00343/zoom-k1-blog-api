@@ -1,0 +1,230 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model User {
+  id               String    @id @default(uuid()) @db.Char(36)
+  email            String    @unique @db.VarChar(320)
+  emailVerifiedAt  DateTime? @map("email_verified_at")
+  passwordHash     String?   @map("password_hash") @db.VarChar(255)
+  role             String    @default("reader") @db.VarChar(32)
+  status           String    @default("active") @db.VarChar(32)
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+  deletedAt        DateTime? @map("deleted_at")
+
+  profile          UserProfile?
+  posts            Post[]
+  clapsGiven       PostClap[]
+  comments         Comment[]
+  bookmarks        Bookmark[]
+  follows          UserFollow[]  @relation("UserFollows")
+  followers        UserFollow[]  @relation("UserFollowedBy")
+  topicFollows     TopicFollow[]
+  mediaAssets      MediaAsset[]
+  revisionsCreated PostRevision[]
+  readEvents       PostReadEvent[]
+
+  @@index([status, createdAt])
+  @@map("users")
+}
+
+model UserProfile {
+  userId      String   @id @map("user_id") @db.Char(36)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  displayName String   @map("display_name") @db.VarChar(100)
+  username    String   @unique @db.VarChar(50)
+  bio         String   @db.Text
+  avatarUrl   String   @default("") @map("avatar_url") @db.VarChar(2048)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("user_profiles")
+}
+
+model Post {
+  id                 String    @id @default(uuid()) @db.Char(36)
+  authorId           String    @map("author_id") @db.Char(36)
+  author             User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  title              String    @db.VarChar(500)
+  slug               String    @db.VarChar(200)
+  subtitle           String?   @db.VarChar(500)
+  excerpt            String    @default("") @db.VarChar(500)
+  body               String    @db.Text
+  coverImageUrl      String?   @map("cover_image_url") @db.VarChar(2048)
+  status             String    @default("draft") @db.VarChar(32)
+  publishedAt        DateTime? @map("published_at")
+  readingTimeMinutes Int       @default(1) @map("reading_time_minutes")
+  clapCount          Int       @default(0) @map("clap_count")
+  commentCount       Int       @default(0) @map("comment_count")
+  viewCount          Int       @default(0) @map("view_count")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+  deletedAt          DateTime? @map("deleted_at")
+
+  tags         PostTag[]
+  topics       PostTopic[]
+  claps        PostClap[]
+  comments     Comment[]
+  bookmarks    Bookmark[]
+  readEvents   PostReadEvent[]
+  revisions    PostRevision[]
+
+  @@unique([authorId, slug])
+  @@index([status, publishedAt(sort: Desc)])
+  @@index([authorId, status, updatedAt(sort: Desc)])
+  @@map("posts")
+}
+
+model Tag {
+  id   String @id @default(uuid()) @db.Char(36)
+  name String @unique @db.VarChar(100)
+  slug String @unique @db.VarChar(100)
+
+  posts PostTag[]
+
+  @@map("tags")
+}
+
+model PostTag {
+  postId String @map("post_id") @db.Char(36)
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  tagId  String @map("tag_id") @db.Char(36)
+  tag    Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([postId, tagId])
+  @@index([tagId])
+  @@map("post_tags")
+}
+
+model Topic {
+  id          String  @id @default(uuid()) @db.Char(36)
+  name        String  @unique @db.VarChar(100)
+  slug        String  @unique @db.VarChar(100)
+  description String  @db.Text
+
+  followers TopicFollow[]
+  posts     PostTopic[]
+
+  @@map("topics")
+}
+
+model PostTopic {
+  postId  String @map("post_id") @db.Char(36)
+  post    Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  topicId String @map("topic_id") @db.Char(36)
+  topic   Topic  @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@id([postId, topicId])
+  @@index([topicId])
+  @@map("post_topics")
+}
+
+model TopicFollow {
+  userId  String @map("user_id") @db.Char(36)
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topicId String @map("topic_id") @db.Char(36)
+  topic   Topic  @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@id([userId, topicId])
+  @@map("topic_follows")
+}
+
+model PostClap {
+  postId  String   @map("post_id") @db.Char(36)
+  post    Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId  String   @map("user_id") @db.Char(36)
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  count   Int
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@id([postId, userId])
+  @@map("post_claps")
+}
+
+model Comment {
+  id        String    @id @default(uuid()) @db.Char(36)
+  postId    String    @map("post_id") @db.Char(36)
+  post      Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String    @map("user_id") @db.Char(36)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parentId  String?   @map("parent_id") @db.Char(36)
+  parent    Comment?  @relation("CommentThread", fields: [parentId], references: [id], onDelete: Restrict)
+  replies   Comment[] @relation("CommentThread")
+  body      String    @db.Text
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  @@index([postId, createdAt])
+  @@index([parentId])
+  @@map("comments")
+}
+
+model UserFollow {
+  followerId String @map("follower_id") @db.Char(36)
+  follower   User   @relation("UserFollows", fields: [followerId], references: [id], onDelete: Cascade)
+  followeeId String @map("followee_id") @db.Char(36)
+  followee   User   @relation("UserFollowedBy", fields: [followeeId], references: [id], onDelete: Cascade)
+
+  @@id([followerId, followeeId])
+  @@index([followeeId])
+  @@map("user_follows")
+}
+
+model Bookmark {
+  userId    String   @map("user_id") @db.Char(36)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  postId    String   @map("post_id") @db.Char(36)
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@id([userId, postId])
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("bookmarks")
+}
+
+model PostReadEvent {
+  id         String   @id @default(uuid()) @db.Char(36)
+  postId     String   @map("post_id") @db.Char(36)
+  post       Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId     String?  @map("user_id") @db.Char(36)
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  sessionId  String   @map("session_id") @db.VarChar(64)
+  readRatio  Decimal? @map("read_ratio") @db.Decimal(4, 3)
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([postId, createdAt])
+  @@map("post_read_events")
+}
+
+model MediaAsset {
+  id         String   @id @default(uuid()) @db.Char(36)
+  ownerId    String   @map("owner_id") @db.Char(36)
+  owner      User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  storageKey String   @unique @map("storage_key") @db.VarChar(512)
+  url        String   @db.VarChar(2048)
+  mimeType   String   @map("mime_type") @db.VarChar(128)
+  byteSize   BigInt   @map("byte_size")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@map("media_assets")
+}
+
+model PostRevision {
+  id         String   @id @default(uuid()) @db.Char(36)
+  postId     String   @map("post_id") @db.Char(36)
+  post       Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  snapshot   Json
+  createdBy  String   @map("created_by") @db.Char(36)
+  creator    User     @relation(fields: [createdBy], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([postId, createdAt(sort: Desc)])
+  @@map("post_revisions")
+}

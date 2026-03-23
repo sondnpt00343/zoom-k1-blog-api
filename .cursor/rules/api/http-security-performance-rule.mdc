@@ -1,0 +1,10 @@
+---
+alwaysApply: true
+description: Bảo mật HTTP, header, auth và hiệu năng API.
+globs: **/*.{ts,js}
+---
+- Helmet (hoặc tương đương), CORS cấu hình theo origin cụ thể trong production, giới hạn body size.
+- Auth: JWT/cookie httpOnly theo chuẩn dự án; không log token/password; hash mật khẩu bằng thuật toán hiện đại (argon2/bcrypt).
+- Rate limit trên route nhạy cảm (login, gửi mail); idempotency cho POST trùng khi cần.
+- Lỗi: không lộ stack chi tiết cho client production; mã lỗi ổn định + message an toàn.
+- Hiệu năng: connection pool MySQL (Prisma quản lý); tránh select `*` khi chỉ cần vài cột; cache chỉ khi có đo độc lập (Redis v.v.).

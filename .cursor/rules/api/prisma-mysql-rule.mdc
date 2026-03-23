@@ -1,0 +1,11 @@
+---
+alwaysApply: true
+description: Prisma 7, MySQL 8+, schema, migration và truy vấn an toàn.
+globs: "**/*.{ts,prisma}"
+---
+- Provider: `mysql` / `mysql2` adapter theo docs Prisma 7; URL qua `DATABASE_URL`, charset `utf8mb4`.
+- Schema: khóa ngoại rõ ràng; index cho cột lọc/sắp xếp thường dùng; quan hệ đặt tên `@@map`/`@map` nếu cột DB `snake_case`.
+- Migration: mọi thay đổi schema qua `prisma migrate` (hoặc workflow dự án chọn), không sửa tay production DB ngoài quy trình.
+- Tránh N+1: `include`/`select` có chủ đích; transaction (`$transaction`) cho thao tác nhiều bước phải cùng lúc.
+- Không ghép SQL thủ công cho input người dùng — dùng Prisma parameterized; raw query chỉ khi cần và vẫn bind tham số.
+- Kiểu thời gian: nhất quán `DateTime` với MySQL `DATETIME(3)` / `TIMESTAMP` theo chiến lược timezone (UTC trong DB).

@@ -1,0 +1,10 @@
+---
+alwaysApply: true
+description: Quy ước đặt tên cho Express, TypeScript và Prisma trong blog-api.
+globs: **/*.{ts,js}
+---
+- Biến và hàm: `camelCase`. Hằng số toàn cục thật sự: `SCREAMING_SNAKE_CASE`.
+- Class / type aliases công khai: `PascalCase`.
+- File route/handler: `kebab-case` hoặc `camelCase` thống nhất một kiểu trong repo (ưu tiên `user.routes.ts`, `auth.controller.ts`).
+- Prisma model: `PascalCase` singular (`User`, `Post`); field trong schema: `camelCase` map tới cột DB `snake_case` khi cần (`@map("created_at")`).
+- Không đặt tên trùng với từ khóa SQL/Prisma; tránh tên mơ hồ (`data`, `handler`) — ưu tiên `input`, `createPostDto`.

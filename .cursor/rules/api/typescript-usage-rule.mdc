@@ -1,0 +1,10 @@
+---
+alwaysApply: true
+description: TypeScript strict, kiểu an toàn cho Node/Express và tích hợp Prisma Client.
+globs: **/*.{ts,tsx}
+---
+- Bật `strict` trong `tsconfig`; tránh `any`; dùng `unknown` + narrow khi cần.
+- Ưu tiên `interface` cho hình dạng object mở rộng; `type` cho union, mapped types, utility.
+- Kiểu request/response: dùng Zod (hoặc thư viện validation dự án chọn) để infer type; không tin `req.body` thô.
+- Prisma: dùng kiểu generate (`Prisma.UserCreateInput`, `User` từ `@prisma/client`) thay vì object literal không kiểu.
+- Async: luôn xử lý lỗi tại layer phù hợp (middleware, service); không nuốt `catch` rỗng.
